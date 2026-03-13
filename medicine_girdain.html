@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediGuardian – Smart IoT Medicine Reminder System</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0f0d;
+    --surface: #111916;
+    --green: #2dff7a;
+    --green-dim: #1a9949;
+    --red: #ff3b3b;
+    --yellow: #ffd426;
+    --white: #eef5f0;
+    --muted: #5a6b61;
+    --border: #1e2e24;
+    --card: #0f1a13;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'DM Mono', monospace;
+    overflow-x: hidden;
+  }
+
+  /* GRID LINES BACKGROUND */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(45,255,122,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(45,255,122,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 48px;
+    background: rgba(10,15,13,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.1rem;
+    color: var(--green);
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .nav-logo .pulse {
+    width: 10px; height: 10px;
+    background: var(--green);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(45,255,122,0.4); }
+    50% { opacity: 0.7; box-shadow: 0 0 0 8px rgba(45,255,122,0); }
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 36px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+
+  .nav-links a:hover { color: var(--green); }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    padding: 140px 48px 80px;
+    gap: 60px;
+    overflow: hidden;
+  }
+
+  .hero-glow {
+    position: absolute;
+    top: 20%;
+    right: 10%;
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, rgba(45,255,122,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(45,255,122,0.08);
+    border: 1px solid rgba(45,255,122,0.2);
+    color: var(--green);
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 2px;
+    margin-bottom: 32px;
+  }
+
+  .hero h1 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(3rem, 5vw, 5rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    margin-bottom: 24px;
+  }
+
+  .hero h1 .accent {
+    color: var(--green);
+    font-family: 'Instrument Serif', serif;
+    font-style: italic;
+    font-weight: 400;
+  }
+
+  .hero-desc {
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.8;
+    max-width: 480px;
+    margin-bottom: 40px;
+  }
+
+  .hero-btns {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+
+  .btn-primary {
+    background: var(--green);
+    color: #000;
+    border: none;
+    padding: 14px 28px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    transition: all 0.2s;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  }
+
+  .btn-primary:hover { background: #fff; transform: translateY(-2px); }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--white);
+    border: 1px solid var(--border);
+    padding: 14px 28px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 0.85rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+    transition: all 0.2s;
+  }
+
+  .btn-secondary:hover { border-color: var(--green); color: var(--green); }
+
+  /* PILL BOX DIAGRAM */
+  .hero-visual {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+
+  .pillbox-container {
+    position: relative;
+    width: 340px;
+    height: 400px;
+  }
+
+  .pillbox-ring {
+    position: absolute;
+    inset: -30px;
+    border: 1px solid rgba(45,255,122,0.1);
+    border-radius: 50%;
+    animation: rotate 20s linear infinite;
+  }
+
+  .pillbox-ring::before {
+    content: '';
+    position: absolute;
+    top: -4px; left: 50%;
+    width: 8px; height: 8px;
+    background: var(--green);
+    border-radius: 50%;
+    transform: translateX(-50%);
+  }
+
+  @keyframes rotate { to { transform: rotate(360deg); } }
+
+  .pillbox {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .pillbox::before {
+    content: 'MEDIGUARDIAN v1.0';
+    position: absolute;
+    top: 12px; right: 16px;
+    font-size: 0.6rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+  }
+
+  .pillbox-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    flex: 1;
+  }
+
+  .pill-slot {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    font-size: 0.55rem;
+    color: var(--muted);
+    transition: all 0.3s;
+    cursor: default;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .pill-slot.taken {
+    border-color: var(--green);
+    background: rgba(45,255,122,0.05);
+  }
+
+  .pill-slot.taken .dot { background: var(--green); }
+
+  .pill-slot.missed {
+    border-color: var(--red);
+    background: rgba(255,59,59,0.05);
+  }
+
+  .pill-slot.missed .dot { background: var(--red); }
+
+  .pill-slot.active {
+    border-color: var(--yellow);
+    background: rgba(255,212,38,0.05);
+    animation: blink-border 1.5s infinite;
+  }
+
+  .pill-slot.active .dot { background: var(--yellow); animation: blink 1.5s infinite; }
+
+  @keyframes blink-border {
+    0%, 100% { border-color: var(--yellow); }
+    50% { border-color: rgba(255,212,38,0.3); }
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+
+  .pillbox-status {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.7rem;
+  }
+
+  .status-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .status-indicator .led {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    box-shadow: 0 0 8px currentColor;
+  }
+
+  .led-green { background: var(--green); color: var(--green); }
+  .led-red { background: var(--red); color: var(--red); }
+  .led-yellow { background: var(--yellow); color: var(--yellow); }
+
+  .pillbox-info {
+    font-size: 0.65rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .pillbox-info .time {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--white);
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  /* STATS BAR */
+  .stats-bar {
+    position: relative;
+    z-index: 1;
+    padding: 0 48px;
+    margin-bottom: 0;
+  }
+
+  .stats-inner {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    divide: 1;
+  }
+
+  .stat-item {
+    padding: 32px 36px;
+    border-right: 1px solid var(--border);
+  }
+
+  .stat-item:last-child { border-right: none; }
+
+  .stat-num {
+    font-family: 'Syne', sans-serif;
+    font-size: 2.8rem;
+    font-weight: 800;
+    color: var(--green);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .stat-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* SECTION */
+  section {
+    position: relative;
+    z-index: 1;
+    padding: 100px 48px;
+  }
+
+  .section-tag {
+    display: inline-block;
+    font-size: 0.65rem;
+    color: var(--green);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    padding-left: 24px;
+    position: relative;
+  }
+
+  .section-tag::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 50%;
+    width: 16px; height: 1px;
+    background: var(--green);
+    transform: translateY(-50%);
+  }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(2rem, 3.5vw, 3rem);
+    letter-spacing: -0.03em;
+    margin-bottom: 16px;
+    line-height: 1.1;
+  }
+
+  .section-sub {
+    color: var(--muted);
+    font-size: 0.85rem;
+    line-height: 1.8;
+    max-width: 560px;
+    margin-bottom: 60px;
+  }
+
+  /* HOW IT WORKS */
+  .timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    max-width: 800px;
+    margin: 0 auto;
+  }
+
+  .timeline-item {
+    display: grid;
+    grid-template-columns: 80px 1fr;
+    gap: 32px;
+    position: relative;
+  }
+
+  .timeline-item::before {
+    content: '';
+    position: absolute;
+    left: 39px;
+    top: 60px;
+    bottom: -60px;
+    width: 1px;
+    background: var(--border);
+  }
+
+  .timeline-item:last-child::before { display: none; }
+
+  .timeline-num {
+    width: 80px; height: 80px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.2rem;
+    color: var(--green);
+    background: var(--card);
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .timeline-content {
+    padding: 20px 0 60px;
+  }
+
+  .timeline-content h3 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    margin-bottom: 10px;
+    color: var(--white);
+  }
+
+  .timeline-content p {
+    color: var(--muted);
+    font-size: 0.82rem;
+    line-height: 1.8;
+  }
+
+  /* COMPONENTS */
+  .components-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+
+  .component-card {
+    background: var(--card);
+    padding: 32px;
+    transition: background 0.2s;
+  }
+
+  .component-card:hover { background: var(--surface); }
+
+  .component-icon {
+    width: 48px; height: 48px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    margin-bottom: 20px;
+    background: var(--surface);
+  }
+
+  .component-card h3 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    margin-bottom: 8px;
+    color: var(--white);
+  }
+
+  .component-card p {
+    color: var(--muted);
+    font-size: 0.75rem;
+    line-height: 1.7;
+  }
+
+  .component-badge {
+    display: inline-block;
+    margin-top: 12px;
+    font-size: 0.65rem;
+    color: var(--green);
+    border: 1px solid rgba(45,255,122,0.2);
+    padding: 3px 8px;
+    border-radius: 2px;
+  }
+
+  /* LED STATUS SECTION */
+  .led-section {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 60px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 1px;
+    background-color: var(--border);
+    overflow: hidden;
+  }
+
+  .led-panel {
+    background: var(--card);
+    padding: 48px 40px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+    transition: background 0.2s;
+  }
+
+  .led-panel:hover { background: var(--surface); }
+
+  .led-big {
+    width: 32px; height: 32px;
+    border-radius: 50%;
+    box-shadow: 0 0 20px currentColor, 0 0 40px currentColor;
+  }
+
+  .led-big.green { background: var(--green); color: var(--green); }
+  .led-big.red { background: var(--red); color: var(--red); }
+  .led-big.yellow { background: var(--yellow); color: var(--yellow); animation: blink 1.5s infinite; }
+
+  .led-panel h3 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+  }
+
+  .led-panel p {
+    color: var(--muted);
+    font-size: 0.8rem;
+    line-height: 1.7;
+  }
+
+  /* DEMO FLOW */
+  .demo-steps {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0;
+    border: 1px solid var(--border);
+    position: relative;
+  }
+
+  .demo-step {
+    padding: 40px 28px;
+    border-right: 1px solid var(--border);
+    position: relative;
+  }
+
+  .demo-step:last-child { border-right: none; }
+
+  .demo-step::after {
+    content: '→';
+    position: absolute;
+    right: -14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--green);
+    font-size: 1.2rem;
+    z-index: 2;
+    background: var(--bg);
+    padding: 4px;
+  }
+
+  .demo-step:last-child::after { display: none; }
+
+  .demo-emoji {
+    font-size: 2rem;
+    margin-bottom: 16px;
+    display: block;
+  }
+
+  .demo-step h4 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    margin-bottom: 8px;
+    color: var(--white);
+  }
+
+  .demo-step p {
+    color: var(--muted);
+    font-size: 0.72rem;
+    line-height: 1.6;
+  }
+
+  /* COST TABLE */
+  .cost-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+  }
+
+  .cost-table th {
+    text-align: left;
+    padding: 14px 20px;
+    background: var(--surface);
+    color: var(--green);
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    font-weight: 500;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .cost-table td {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .cost-table tr:last-child td { border-bottom: none; }
+
+  .cost-table td:first-child { color: var(--white); }
+
+  .cost-total td {
+    color: var(--green) !important;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    border-top: 1px solid var(--border);
+  }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+  }
+
+  .footer-logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.1rem;
+    color: var(--green);
+  }
+
+  .footer-note {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-align: right;
+    line-height: 1.8;
+  }
+
+  /* TWO COL LAYOUT */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: start;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--green-dim); border-radius: 2px; }
+
+  /* ANIMATE IN */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero-content > * {
+    animation: fadeUp 0.6s ease forwards;
+    opacity: 0;
+  }
+
+  .hero-content > *:nth-child(1) { animation-delay: 0.1s; }
+  .hero-content > *:nth-child(2) { animation-delay: 0.2s; }
+  .hero-content > *:nth-child(3) { animation-delay: 0.3s; }
+  .hero-content > *:nth-child(4) { animation-delay: 0.4s; }
+  .hero-content > *:nth-child(5) { animation-delay: 0.5s; }
+
+  .hero-visual {
+    animation: fadeUp 0.6s 0.4s ease forwards;
+    opacity: 0;
+  }
+
+  @media (max-width: 900px) {
+    nav { padding: 16px 24px; }
+    .nav-links { display: none; }
+    .hero { grid-template-columns: 1fr; padding: 120px 24px 60px; }
+    .hero-visual { display: none; }
+    .stats-inner { grid-template-columns: repeat(2, 1fr); }
+    .stat-item { border-bottom: 1px solid var(--border); }
+    section { padding: 60px 24px; }
+    .two-col { grid-template-columns: 1fr; gap: 40px; }
+    .led-section { grid-template-columns: 1fr; }
+    .demo-steps { grid-template-columns: 1fr 1fr; }
+    .demo-step::after { display: none; }
+    footer { flex-direction: column; gap: 24px; text-align: center; }
+    .footer-note { text-align: center; }
+    .components-grid { grid-template-columns: 1fr 1fr; }
+    .stats-bar { padding: 0 24px; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-logo">
+    <div class="pulse"></div>
+    MediGuardian
+  </div>
+  <ul class="nav-links">
+    <li><a href="#how-it-works">How It Works</a></li>
+    <li><a href="#components">Components</a></li>
+    <li><a href="#demo">Demo</a></li>
+    <li><a href="#cost">Cost</a></li>
+  </ul>
+</nav>
+
+<section class="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-content">
+    <div class="hero-tag">
+      <span>●</span> IoT Healthcare Project 2024
+    </div>
+    <h1>Smart <span class="accent">Medicine</span><br>Guardian</h1>
+    <p class="hero-desc">An intelligent IoT pill reminder system that buzzes, blinks, and tracks — so elderly patients never miss a dose again. Powered by ESP32 + DS3231 RTC.</p>
+    <div class="hero-btns">
+      <a href="#how-it-works" class="btn-primary">See How It Works</a>
+      <a href="#components" class="btn-secondary">View Components</a>
+    </div>
+  </div>
+
+  <div class="hero-visual">
+    <div class="pillbox-container">
+      <div class="pillbox-ring"></div>
+      <div class="pillbox">
+        <div class="pillbox-info">
+          <span class="time" id="clock">--:--:--</span>
+          DS3231 RTC • Live Time
+          <span id="firebaseStatus" style="display:block;margin-top:4px;color:var(--muted)">Firebase: Not connected</span>
+        </div>
+        <div class="pillbox-grid" id="pillGrid">
+          <!-- Generated by JS -->
+        </div>
+        <div class="pillbox-status">
+          <div class="status-indicator">
+            <div class="led led-green"></div>
+            <span style="font-size:0.65rem">Taken</span>
+          </div>
+          <div class="status-indicator">
+            <div class="led led-yellow"></div>
+            <span style="font-size:0.65rem">Reminder</span>
+          </div>
+          <div class="status-indicator">
+            <div class="led led-red"></div>
+            <span style="font-size:0.65rem">Missed</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="stats-bar">
+  <div class="stats-inner">
+    <div class="stat-item">
+      <div class="stat-num">₹1.2K</div>
+      <div class="stat-label">Total Build Cost</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">7</div>
+      <div class="stat-label">Days to Build</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">24/7</div>
+      <div class="stat-label">Monitoring</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-num">100%</div>
+      <div class="stat-label">Dose Tracking</div>
+    </div>
+  </div>
+</div>
+
+<section id="how-it-works">
+  <div class="section-tag">System Logic</div>
+  <div class="section-title">How It Works</div>
+  <p class="section-sub">A simple but powerful pipeline — from real-time clock to sensor detection, tracking every dose automatically.</p>
+
+  <div class="timeline">
+    <div class="timeline-item">
+      <div class="timeline-num">01</div>
+      <div class="timeline-content">
+        <h3>DS3231 Keeps Accurate Time</h3>
+        <p>The DS3231 RTC module maintains precise time even without power, using its own backup battery. No drift, no reset — always accurate scheduling for reminders.</p>
+      </div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-num">02</div>
+      <div class="timeline-content">
+        <h3>ESP32 Triggers the Alarm</h3>
+        <p>When medicine time arrives, the ESP32 microcontroller activates the active buzzer and lights up the yellow LED, alerting the patient that it's time to take their dose.</p>
+      </div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-num">03</div>
+      <div class="timeline-content">
+        <h3>IR Sensor Detects Box Opening</h3>
+        <p>The IR Obstacle Sensor inside the compartment detects when the pill box lid is opened. This triggers a confirmation signal — medicine accessed!</p>
+      </div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-num">04</div>
+      <div class="timeline-content">
+        <h3>Green LED Confirms Dose Taken</h3>
+        <p>Once the IR sensor detects the compartment was opened within the window, the system marks the dose as taken and lights up the green LED. Buzzer stops.</p>
+      </div>
+    </div>
+    <div class="timeline-item">
+      <div class="timeline-num">05</div>
+      <div class="timeline-content">
+        <h3>Red LED Flags Missed Dose</h3>
+        <p>If the compartment is not opened within the allowed time window, the system marks the dose as missed and activates the red LED — a clear visual alert for caregivers.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="components" style="padding-top:0">
+  <div class="section-tag">Hardware</div>
+  <div class="section-title">Core Components</div>
+  <p class="section-sub">Six carefully chosen parts — all widely available, affordable, and reliable for a competition-ready build.</p>
+
+  <div class="components-grid">
+    <div class="component-card">
+      <div class="component-icon">⚡</div>
+      <h3>ESP32 Microcontroller</h3>
+      <p>The brain of MediGuardian. Runs the main program, processes sensor data, controls LEDs and buzzer, and coordinates all timing logic.</p>
+      <span class="component-badge">MAIN CONTROLLER</span>
+    </div>
+    <div class="component-card">
+      <div class="component-icon">🕐</div>
+      <h3>DS3231 RTC Module</h3>
+      <p>Real-Time Clock with extremely high accuracy (±2 ppm). Keeps time even when the system loses power via its onboard TCXO and backup battery.</p>
+      <span class="component-badge">TIMEKEEPING</span>
+    </div>
+    <div class="component-card">
+      <div class="component-icon">📡</div>
+      <h3>IR Obstacle Sensor</h3>
+      <p>Detects when the pill compartment is opened or closed using infrared light reflection. Triggers dose detection logic instantly on lid movement.</p>
+      <span class="component-badge">DOSE DETECTION</span>
+    </div>
+    <div class="component-card">
+      <div class="component-icon">🔔</div>
+      <h3>Active Buzzer</h3>
+      <p>Emits a loud, clear alert sound at medicine time. Active type means it buzzes directly from a digital HIGH signal — no external tone generation needed.</p>
+      <span class="component-badge">ALARM OUTPUT</span>
+    </div>
+    <div class="component-card">
+      <div class="component-icon">💡</div>
+      <h3>LEDs + Resistors</h3>
+      <p>Three LEDs — Green (taken), Red (missed), Yellow (reminder active). Current-limiting resistors protect the LEDs and ensure consistent brightness.</p>
+      <span class="component-badge">STATUS DISPLAY</span>
+    </div>
+    <div class="component-card">
+      <div class="component-icon">🔌</div>
+      <h3>Breadboard & USB Power</h3>
+      <p>Solderless breadboard for rapid prototyping and clean connections. Standard 5V USB power supply — easy, accessible, and competition-ready.</p>
+      <span class="component-badge">PLATFORM</span>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="section-tag">LED Status System</div>
+  <div class="section-title">Visual Indicators</div>
+  <p class="section-sub">Three LED states give an instant, at-a-glance status update — no screen, no app required.</p>
+
+  <div class="led-section">
+    <div class="led-panel">
+      <div class="led-big green"></div>
+      <h3>🟢 Green — Taken</h3>
+      <p>Compartment was opened within the reminder window. Dose confirmed as taken. Buzzer silenced. System resets for next scheduled time.</p>
+    </div>
+    <div class="led-panel">
+      <div class="led-big yellow"></div>
+      <h3>🟡 Yellow — Reminder</h3>
+      <p>It is currently medicine time. Buzzer is active. Blinking yellow LED alerts the patient. IR sensor is actively monitoring for box opening.</p>
+    </div>
+    <div class="led-panel">
+      <div class="led-big red"></div>
+      <h3>🔴 Red — Missed</h3>
+      <p>The reminder window has passed without the compartment being opened. Dose marked as missed. Red LED stays on to alert a caregiver or family member.</p>
+    </div>
+  </div>
+</section>
+
+<section id="demo">
+  <div class="section-tag">Live Demonstration</div>
+  <div class="section-title">Demo Flow</div>
+  <p class="section-sub">A simple 5-step demo you can run live at any competition or exhibition in under 2 minutes.</p>
+
+  <div class="demo-steps">
+    <div class="demo-step">
+      <span class="demo-emoji">⏰</span>
+      <h4>Wait for Alarm</h4>
+      <p>Set ESP32 to trigger alarm in ~1 min for demo purposes</p>
+    </div>
+    <div class="demo-step">
+      <span class="demo-emoji">🔔</span>
+      <h4>Buzzer Rings</h4>
+      <p>Buzzer sounds + Yellow LED blinks: reminder active</p>
+    </div>
+    <div class="demo-step">
+      <span class="demo-emoji">📦</span>
+      <h4>Open Compartment</h4>
+      <p>Lift the pill box lid — IR sensor triggers instantly</p>
+    </div>
+    <div class="demo-step">
+      <span class="demo-emoji">🟢</span>
+      <h4>Green LED Lights</h4>
+      <p>System confirms dose taken — buzzer stops, green LED on</p>
+    </div>
+    <div class="demo-step">
+      <span class="demo-emoji">📋</span>
+      <h4>Dose Logged</h4>
+      <p>ESP32 logs the event with timestamp via DS3231 RTC</p>
+    </div>
+  </div>
+</section>
+
+<section id="cost">
+  <div class="two-col">
+    <div>
+      <div class="section-tag">Budget Breakdown</div>
+      <div class="section-title">Cost: ~₹1,200–1,500</div>
+      <p class="section-sub">All components are readily available at local electronics stores or online. This is a low-budget, high-impact project.</p>
+    </div>
+    <div>
+      <table class="cost-table">
+        <thead>
+          <tr>
+            <th>Component</th>
+            <th>Qty</th>
+            <th>Est. Cost</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>ESP32 Microcontroller</td>
+            <td>1</td>
+            <td>₹400–500</td>
+          </tr>
+          <tr>
+            <td>DS3231 RTC Module</td>
+            <td>1</td>
+            <td>₹150–200</td>
+          </tr>
+          <tr>
+            <td>IR Obstacle Sensor</td>
+            <td>1</td>
+            <td>₹80–100</td>
+          </tr>
+          <tr>
+            <td>Active Buzzer</td>
+            <td>1</td>
+            <td>₹30–50</td>
+          </tr>
+          <tr>
+            <td>LEDs + Resistors (pack)</td>
+            <td>1</td>
+            <td>₹50–80</td>
+          </tr>
+          <tr>
+            <td>Breadboard + Jumper Wires</td>
+            <td>1</td>
+            <td>₹100–150</td>
+          </tr>
+          <tr>
+            <td>USB Power Supply</td>
+            <td>1</td>
+            <td>₹100–150</td>
+          </tr>
+          <tr class="cost-total">
+            <td><strong>Total</strong></td>
+            <td></td>
+            <td><strong>₹1,200–1,500</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">MediGuardian</div>
+  <div class="footer-note">
+    Smart IoT Medicine Reminder System<br>
+    ESP32 + DS3231 + IR Sensor + Active Buzzer<br>
+    <span style="color: var(--green)">Healthcare · IoT · Automation</span>
+  </div>
+</footer>
+
+<script>
+
+  const defaultSlots = [
+    { label: "MON 8AM", state: "taken" },
+    { label: "MON 2PM", state: "taken" },
+    { label: "MON 8PM", state: "taken" },
+    { label: "TUE 8AM", state: "taken" },
+    { label: "TUE 2PM", state: "missed" },
+    { label: "TUE 8PM", state: "taken" },
+    { label: "WED 8AM", state: "active" },
+    { label: "WED 2PM", state: "" },
+    { label: "WED 8PM", state: "" },
+    { label: "THU 8AM", state: "" },
+    { label: "THU 2PM", state: "" },
+    { label: "THU 8PM", state: "" }
+  ];
+
+  // Firebase Realtime Database base URL.
+  const firebaseConfig = {
+    databaseURL: "https://medicine-reminder-e1d43-default-rtdb.asia-southeast1.firebasedatabase.app",
+  };
+
+  const dbPath = {
+    slots: "mediguardian/live/slots",
+    meta: "mediguardian/live/meta"
+  };
+
+  const clockEl = document.getElementById("clock");
+  const statusEl = document.getElementById("firebaseStatus");
+  const grid = document.getElementById("pillGrid");
+  let deviceTime = null;
+
+  function normalizeState(state) {
+    const allowed = ["taken", "missed", "active"];
+    return allowed.includes(state) ? state : "";
+  }
+
+  function renderSlots(slotsData) {
+    grid.innerHTML = "";
+    slotsData.forEach((slot) => {
+      const div = document.createElement("div");
+      div.className = `pill-slot ${normalizeState(slot.state)}`;
+      div.innerHTML = `<div class="dot"></div><span>${slot.label || "--"}</span>`;
+      grid.appendChild(div);
+    });
+  }
+
+  function updateClock() {
+    const now = deviceTime ? new Date(deviceTime) : new Date();
+    const h = String(now.getHours()).padStart(2, "0");
+    const m = String(now.getMinutes()).padStart(2, "0");
+    const s = String(now.getSeconds()).padStart(2, "0");
+    clockEl.textContent = `${h}:${m}:${s}`;
+
+    if (deviceTime) {
+      deviceTime = new Date(deviceTime.getTime() + 1000);
+    }
+  }
+
+  function isFirebaseConfigured() {
+    return Boolean(firebaseConfig.databaseURL);
+  }
+
+  function setStatus(text, color) {
+    statusEl.textContent = text;
+    statusEl.style.color = color || "var(--muted)";
+  }
+
+  function runLocalFallback() {
+    renderSlots(defaultSlots);
+    setStatus("Firebase: Not configured (showing local demo)", "var(--yellow)");
+  }
+
+  function urlFor(path) {
+    return `${firebaseConfig.databaseURL}/${path}.json`;
+  }
+
+  async function fetchJson(path) {
+    const response = await fetch(urlFor(path));
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+    return response.json();
+  }
+
+  function handleSlotsData(data) {
+    if (Array.isArray(data) && data.length) {
+      renderSlots(data);
+      setStatus("Firebase: Live sync active", "var(--green)");
+      return;
+    }
+    renderSlots(defaultSlots);
+    setStatus("Firebase: No slots yet (showing defaults)", "var(--yellow)");
+  }
+
+  function applyMeta(meta) {
+    if (meta && meta.deviceTime) {
+      const dt = new Date(meta.deviceTime);
+      if (!Number.isNaN(dt.getTime())) {
+        deviceTime = dt;
+      }
+    }
+  }
+
+  function parseStreamPayload(raw) {
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+
+  function startStream(path, onData, onErrorText) {
+    const stream = new EventSource(urlFor(path));
+    stream.onmessage = (event) => {
+      const payload = parseStreamPayload(event.data);
+      if (!payload) {
+        return;
+      }
+      onData(payload.data);
+    };
+    stream.onerror = () => {
+      setStatus(onErrorText, "var(--red)");
+    };
+    return stream;
+  }
+
+  async function startFirebaseRealtime() {
+    try {
+      const [initialSlots, initialMeta] = await Promise.all([
+        fetchJson(dbPath.slots),
+        fetchJson(dbPath.meta)
+      ]);
+      handleSlotsData(initialSlots);
+      applyMeta(initialMeta);
+
+      startStream(dbPath.slots, handleSlotsData, "Firebase: Slots stream error");
+      startStream(dbPath.meta, applyMeta, "Firebase: Meta stream error");
+
+      // Write helper (requires your Database Secret as the auth token).
+      // Usage from browser console:
+      //   window.mediGuardianPushUpdate([{label:'MON 8AM', state:'active'}], 'YOUR_DB_SECRET')
+      // Get your secret: Firebase Console → Project Settings → Service Accounts → Database secrets
+      window.mediGuardianPushUpdate = (slotsData, dbSecret) => {
+        if (!dbSecret) {
+          console.warn("mediGuardianPushUpdate: pass your Database Secret as the 2nd argument.");
+          return Promise.reject("missing auth token");
+        }
+        return fetch(`${urlFor(dbPath.slots)}?auth=${encodeURIComponent(dbSecret)}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(slotsData)
+        });
+      };
+    } catch (error) {
+      console.error(error);
+      renderSlots(defaultSlots);
+      setStatus("Firebase: Connection failed (local demo)", "var(--red)");
+    }
+  }
+
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  if (isFirebaseConfigured()) {
+    startFirebaseRealtime();
+  } else {
+    runLocalFallback();
+  }
+</script>
+
+</body>
+</html>
