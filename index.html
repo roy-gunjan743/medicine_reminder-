@@ -446,7 +446,7 @@
 
   .reminder-row {
     display: grid;
-    grid-template-columns: 1fr 1fr 1fr auto;
+    grid-template-columns: 1fr 1fr 1fr;
     gap: 10px;
     align-items: center;
   }
@@ -844,6 +844,121 @@
     .components-grid { grid-template-columns: 1fr 1fr; }
     .stats-bar { padding: 0 24px; }
     .reminder-row { grid-template-columns: 1fr; }
+    .report-grid { grid-template-columns: 1fr; }
+    .log-table th, .log-table td { padding: 10px 12px; }
+  }
+
+  /* REPORTS SECTION */
+  .report-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    margin-bottom: 40px;
+  }
+
+  .report-card {
+    background: var(--card);
+    padding: 32px;
+    transition: background 0.2s;
+  }
+
+  .report-card:hover { background: var(--surface); }
+
+  .report-card-label {
+    font-size: 0.62rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .report-card-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--green);
+    letter-spacing: -0.02em;
+    line-height: 1;
+    margin-bottom: 8px;
+    word-break: break-all;
+  }
+
+  .report-card-sub {
+    font-size: 0.7rem;
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  .report-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 2px;
+    font-size: 0.65rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    margin-top: 12px;
+  }
+
+  .badge-green  { background: rgba(45,255,122,0.1);  color: var(--green); border: 1px solid rgba(45,255,122,0.25); }
+  .badge-yellow { background: rgba(255,212,38,0.1);  color: var(--yellow); border: 1px solid rgba(255,212,38,0.25); }
+  .badge-red    { background: rgba(255,59,59,0.1);   color: var(--red);    border: 1px solid rgba(255,59,59,0.25); }
+  .badge-muted  { background: rgba(90,107,97,0.15);  color: var(--muted);  border: 1px solid var(--border); }
+
+  /* LOG TABLE */
+  .log-wrap {
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .log-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.78rem;
+  }
+
+  .log-table thead tr {
+    background: var(--surface);
+  }
+
+  .log-table th {
+    text-align: left;
+    padding: 12px 20px;
+    color: var(--green);
+    font-size: 0.62rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    font-weight: 500;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .log-table td {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .log-table tr:last-child td { border-bottom: none; }
+  .log-table td:first-child { color: var(--white); font-family: 'DM Mono', monospace; }
+
+  .log-status-taken  { color: var(--green) !important; }
+  .log-status-missed { color: var(--red) !important; }
+  .log-status-active { color: var(--yellow) !important; }
+
+  .log-empty {
+    padding: 40px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.78rem;
   }
 </style>
 </head>
@@ -855,8 +970,9 @@
     MediGuardian
   </div>
   <ul class="nav-links">
-    <li><a href="#how-it-works">How It Works</a></li>
+    <li><a href="#reports">Reports</a></li>
     <li><a href="#reminder-editor">Reminders</a></li>
+    <li><a href="#how-it-works">How It Works</a></li>
     <li><a href="#components">Components</a></li>
     <li><a href="#demo">Demo</a></li>
     <li><a href="#cost">Cost</a></li>
@@ -929,21 +1045,78 @@
   </div>
 </div>
 
+<!-- ═══════════════════ REPORTS SECTION ═══════════════════ -->
+<section id="reports">
+  <div class="section-tag">Live Firebase Monitor</div>
+  <div class="section-title">Device Reports</div>
+  <p class="section-sub">All data streamed in real-time directly from Firebase — written by the ESP32. No page refresh needed.</p>
+
+  <div class="report-grid">
+    <!-- Card 1: Scheduled Reminder -->
+    <div class="report-card">
+      <div class="report-card-label"><span style="color:var(--green)">●</span> Scheduled Reminder</div>
+      <div class="report-card-value" id="rptReminderTime">--:--:--</div>
+      <div class="report-card-sub" id="rptReminderSub">Waiting for Firebase…</div>
+      <div class="report-badge badge-muted" id="rptReminderBadge">Not loaded</div>
+    </div>
+    <!-- Card 2: Device Status -->
+    <div class="report-card">
+      <div class="report-card-label"><span style="color:var(--yellow)">●</span> Device Status</div>
+      <div class="report-card-value" id="rptDeviceTime" style="font-size:1.3rem">--:--:--</div>
+      <div class="report-card-sub" id="rptDeviceSub">Last seen: unknown</div>
+      <div class="report-badge badge-muted" id="rptDeviceBadge">Offline</div>
+    </div>
+    <!-- Card 3: Last Dose -->
+    <div class="report-card">
+      <div class="report-card-label"><span style="color:var(--red)">●</span> Last Dose Status</div>
+      <div class="report-card-value" id="rptDoseStatus" style="font-size:1.4rem">--</div>
+      <div class="report-card-sub" id="rptDoseSub">No data from device yet</div>
+      <div class="report-badge badge-muted" id="rptDoseBadge">Unknown</div>
+    </div>
+  </div>
+
+  <!-- Dose Log Table -->
+  <div class="log-wrap">
+    <table class="log-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Scheduled</th>
+          <th>Status</th>
+          <th>Device Note</th>
+        </tr>
+      </thead>
+      <tbody id="logTableBody">
+        <tr><td colspan="4" class="log-empty">Waiting for dose log data from Firebase…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
 <section id="reminder-editor">
-  <div class="section-tag">Firebase Control</div>
-  <div class="section-title">Edit Reminder Slots</div>
-  <p class="section-sub">Change your reminder section from this page. Use Load to fetch current slots, then Save to push updates.</p>
+  <div class="section-tag">Set Reminder</div>
+  <div class="section-title">Add Reminder Time</div>
+  <p class="section-sub">Set the alarm time. This is the <strong style="color:var(--green)">only</strong> data this page writes to Firebase — the ESP32 reads it to trigger the buzzer.</p>
 
   <div class="editor-wrap">
-    <p class="editor-help">No JSON needed. Choose day and time directly, then Save to update Firebase reminder data.</p>
+    <p class="editor-help">Set the reminder time stored in Firebase. The ESP32 reads <code style="color:var(--green)">reminder.hour</code>, <code style="color:var(--green)">reminder.minute</code>, and <code style="color:var(--green)">reminder.second</code> to schedule the alert.</p>
     <input id="firebaseToken" class="editor-input" type="password" placeholder="Optional Firebase auth token / Database secret">
-    <div class="reminder-rows" id="reminderRows">
-      <!-- Generated by JS -->
+    <div class="reminder-row" id="reminderTimeForm" style="margin-top:14px">
+      <div>
+        <label style="font-size:0.65rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;display:block;margin-bottom:6px">Hour (0–23)</label>
+        <input id="reminderHour" class="editor-input" type="number" min="0" max="23" value="8">
+      </div>
+      <div>
+        <label style="font-size:0.65rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;display:block;margin-bottom:6px">Minute (0–59)</label>
+        <input id="reminderMinute" class="editor-input" type="number" min="0" max="59" value="30">
+      </div>
+      <div>
+        <label style="font-size:0.65rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;display:block;margin-bottom:6px">Second (0–59)</label>
+        <input id="reminderSecond" class="editor-input" type="number" min="0" max="59" value="10">
+      </div>
     </div>
-    <div class="editor-actions">
-      <button id="addReminderRowBtn" class="btn-secondary" type="button">Add Reminder</button>
-      <button id="loadReminderBtn" class="btn-secondary" type="button">Load from Firebase</button>
-      <button id="saveReminderBtn" class="btn-primary" type="button">Save Reminder Slots</button>
+    <div class="editor-actions" style="margin-top:14px">
+      <button id="saveReminderBtn" class="btn-primary" type="button">Save Reminder to Firebase</button>
     </div>
     <div id="editorMessage" class="editor-msg">Editor ready</div>
   </div>
@@ -1170,20 +1343,7 @@
 
 <script>
 
-  const defaultSlots = [
-    { label: "MON 8AM", state: "taken" },
-    { label: "MON 2PM", state: "taken" },
-    { label: "MON 8PM", state: "taken" },
-    { label: "TUE 8AM", state: "taken" },
-    { label: "TUE 2PM", state: "missed" },
-    { label: "TUE 8PM", state: "taken" },
-    { label: "WED 8AM", state: "active" },
-    { label: "WED 2PM", state: "" },
-    { label: "WED 8PM", state: "" },
-    { label: "THU 8AM", state: "" },
-    { label: "THU 2PM", state: "" },
-    { label: "THU 8PM", state: "" }
-  ];
+  const defaultReminder = { hour: 8, minute: 30, second: 10 };
 
   // Firebase Realtime Database base URL.
   const firebaseConfig = {
@@ -1191,48 +1351,74 @@
   };
 
   const dbPath = {
-    slots: "reminder",
-    meta: "mediguardian/live/meta"
+    reminder: "reminder",
+    meta:     "mediguardian/live/meta",
+    logs:     "mediguardian/live/logs"
   };
 
-  const clockEl = document.getElementById("clock");
-  const statusEl = document.getElementById("firebaseStatus");
-  const grid = document.getElementById("pillGrid");
-  const tokenEl = document.getElementById("firebaseToken");
-  const reminderRowsEl = document.getElementById("reminderRows");
-  const addReminderRowBtn = document.getElementById("addReminderRowBtn");
-  const loadReminderBtn = document.getElementById("loadReminderBtn");
+  const clockEl        = document.getElementById("clock");
+  const statusEl       = document.getElementById("firebaseStatus");
+  const grid           = document.getElementById("pillGrid");
+  const tokenEl        = document.getElementById("firebaseToken");
   const saveReminderBtn = document.getElementById("saveReminderBtn");
   const editorMessageEl = document.getElementById("editorMessage");
-  let deviceTime = null;
-  let latestSlots = [...defaultSlots];
-  const dayOptions = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 
-  function normalizeState(state) {
-    const allowed = ["taken", "missed", "active"];
-    return allowed.includes(state) ? state : "";
+  // Report element refs
+  const rptReminderTime  = document.getElementById("rptReminderTime");
+  const rptReminderSub   = document.getElementById("rptReminderSub");
+  const rptReminderBadge = document.getElementById("rptReminderBadge");
+  const rptDeviceTime    = document.getElementById("rptDeviceTime");
+  const rptDeviceSub     = document.getElementById("rptDeviceSub");
+  const rptDeviceBadge   = document.getElementById("rptDeviceBadge");
+  const rptDoseStatus    = document.getElementById("rptDoseStatus");
+  const rptDoseSub       = document.getElementById("rptDoseSub");
+  const rptDoseBadge     = document.getElementById("rptDoseBadge");
+  const logTableBody     = document.getElementById("logTableBody");
+
+  let deviceTime    = null;
+  let latestReminder = { ...defaultReminder };
+
+  function pad2(v) { return String(v).padStart(2, "0"); }
+
+  function clamp(v, min, max) {
+    const n = Number(v);
+    return Number.isNaN(n) ? min : Math.max(min, Math.min(max, Math.floor(n)));
   }
 
-  function renderSlots(slotsData) {
-    grid.innerHTML = "";
-    slotsData.forEach((slot) => {
-      const div = document.createElement("div");
-      div.className = `pill-slot ${normalizeState(slot.state)}`;
-      div.innerHTML = `<div class="dot"></div><span>${slot.label || "--"}</span>`;
-      grid.appendChild(div);
-    });
+  function sanitizeReminder(data) {
+    if (data && typeof data === "object" && !Array.isArray(data)) {
+      return {
+        hour:   clamp(data.hour,   0, 23),
+        minute: clamp(data.minute, 0, 59),
+        second: clamp(data.second, 0, 59)
+      };
+    }
+    return { ...defaultReminder };
+  }
+
+  function renderReminder(reminder) {
+    const { hour: h, minute: m, second: s } = reminder;
+    const ampm = h >= 12 ? "PM" : "AM";
+    const h12 = h % 12 || 12;
+    grid.innerHTML = `
+      <div style="grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px 0">
+        <div style="font-family:'Syne',sans-serif;font-size:2.2rem;font-weight:800;color:var(--green);letter-spacing:-0.02em">${pad2(h12)}:${pad2(m)}<span style="font-size:1rem;color:var(--green-dim)"> ${ampm}</span></div>
+        <div style="font-size:0.7rem;color:var(--muted)">Second: <span style="color:var(--white)">${pad2(s)}</span></div>
+        <div style="font-size:0.6rem;color:var(--green-dim);letter-spacing:0.12em;text-transform:uppercase">Next Reminder</div>
+      </div>
+    `;
+    const hourEl = document.getElementById("reminderHour");
+    const minEl  = document.getElementById("reminderMinute");
+    const secEl  = document.getElementById("reminderSecond");
+    if (hourEl) hourEl.value = h;
+    if (minEl)  minEl.value  = m;
+    if (secEl)  secEl.value  = s;
   }
 
   function updateClock() {
     const now = deviceTime ? new Date(deviceTime) : new Date();
-    const h = String(now.getHours()).padStart(2, "0");
-    const m = String(now.getMinutes()).padStart(2, "0");
-    const s = String(now.getSeconds()).padStart(2, "0");
-    clockEl.textContent = `${h}:${m}:${s}`;
-
-    if (deviceTime) {
-      deviceTime = new Date(deviceTime.getTime() + 1000);
-    }
+    clockEl.textContent = `${pad2(now.getHours())}:${pad2(now.getMinutes())}:${pad2(now.getSeconds())}`;
+    if (deviceTime) deviceTime = new Date(deviceTime.getTime() + 1000);
   }
 
   function isFirebaseConfigured() {
@@ -1245,9 +1431,8 @@
   }
 
   function runLocalFallback() {
-    renderSlots(defaultSlots);
-    setStatus("Firebase: Not configured (showing local demo)", "var(--yellow)");
-    setRowsFromSlots(defaultSlots);
+    renderReminder(defaultReminder);
+    setStatus("Firebase: Not configured (showing defaults)", "var(--yellow)");
   }
 
   function urlFor(path) {
@@ -1265,34 +1450,76 @@
 
   async function fetchJson(path) {
     const response = await fetch(urlWithAuth(path));
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
-    }
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
     return response.json();
   }
 
-  function handleSlotsData(data) {
-    if (Array.isArray(data)) {
-      const safeSlots = data.length ? sanitizeSlots(data) : defaultSlots;
-      latestSlots = safeSlots;
-      renderSlots(safeSlots);
-      setRowsFromSlots(safeSlots);
-      setStatus("Firebase: Live sync active", "var(--green)");
-      return;
+  function handleReminderData(data) {
+    const reminder = sanitizeReminder(data);
+    latestReminder = reminder;
+    renderReminder(reminder);
+    setStatus("Firebase: Live sync active", "var(--green)");
+    // Update reports card
+    const ampm = reminder.hour >= 12 ? "PM" : "AM";
+    const h12  = reminder.hour % 12 || 12;
+    if (rptReminderTime) rptReminderTime.textContent = `${pad2(h12)}:${pad2(reminder.minute)}:${pad2(reminder.second)} ${ampm}`;
+    if (rptReminderSub)  rptReminderSub.textContent  = `Hour ${reminder.hour} · Minute ${reminder.minute} · Second ${reminder.second}`;
+    if (rptReminderBadge) {
+      rptReminderBadge.textContent = "Active schedule";
+      rptReminderBadge.className = "report-badge badge-green";
     }
-    renderSlots(defaultSlots);
-    setRowsFromSlots(defaultSlots);
-    setStatus("Firebase: Waiting for data (showing defaults)", "var(--yellow)");
   }
 
-  function sanitizeSlots(rawSlots) {
-    if (!Array.isArray(rawSlots)) {
-      return [...defaultSlots];
+  function handleMetaData(meta) {
+    if (!meta || typeof meta !== "object") return;
+    applyMeta(meta);
+    // Device time display
+    if (meta.deviceTime) {
+      const dt = new Date(meta.deviceTime);
+      if (!Number.isNaN(dt.getTime())) {
+        if (rptDeviceTime) rptDeviceTime.textContent = `${pad2(dt.getHours())}:${pad2(dt.getMinutes())}:${pad2(dt.getSeconds())}`;
+        if (rptDeviceSub) rptDeviceSub.textContent = `Last seen: ${dt.toLocaleString()}`;
+        if (rptDeviceBadge) { rptDeviceBadge.textContent = "Online"; rptDeviceBadge.className = "report-badge badge-green"; }
+      }
     }
-    return rawSlots.map((slot, index) => ({
-      label: String(slot && slot.label ? slot.label : `SLOT ${index + 1}`).slice(0, 24),
-      state: normalizeState(slot && slot.state)
-    }));
+    // Last dose from meta
+    if (meta.lastDoseStatus) {
+      const s = String(meta.lastDoseStatus).toLowerCase();
+      if (rptDoseStatus) rptDoseStatus.textContent = meta.lastDoseStatus;
+      if (rptDoseSub)    rptDoseSub.textContent    = meta.lastDoseTime ? `At ${new Date(meta.lastDoseTime).toLocaleTimeString()}` : "Time unknown";
+      if (rptDoseBadge) {
+        rptDoseBadge.textContent = s;
+        rptDoseBadge.className   = s === "taken" ? "report-badge badge-green" : s === "missed" ? "report-badge badge-red" : "report-badge badge-yellow";
+      }
+    }
+  }
+
+  function handleLogsData(logsObj) {
+    if (!logsObj || typeof logsObj !== "object") return;
+    const entries = Object.values(logsObj).reverse().slice(0, 50);
+    if (!entries.length) return;
+    logTableBody.innerHTML = entries.map((e) => {
+      if (!e || typeof e !== "object") return "";
+      const ts      = e.timestamp ? new Date(e.timestamp).toLocaleString() : "--";
+      const sched   = (e.hour !== undefined && e.minute !== undefined)
+        ? `${pad2(e.hour)}:${pad2(e.minute)}:${pad2(e.second || 0)}`
+        : (e.scheduled || "--");
+      const status  = String(e.status || "").toLowerCase();
+      const note    = String(e.note || e.message || "").slice(0, 60) || "—";
+      const cls     = status === "taken" ? "log-status-taken" : status === "missed" ? "log-status-missed" : status === "active" ? "log-status-active" : "";
+      return `<tr><td>${ts}</td><td>${sched}</td><td class="${cls}">${e.status || "--"}</td><td>${note}</td></tr>`;
+    }).join("");
+    // Update last dose card from most recent log entry
+    const latest = entries[0];
+    if (latest && latest.status) {
+      const s = String(latest.status).toLowerCase();
+      if (rptDoseStatus) rptDoseStatus.textContent = latest.status;
+      if (rptDoseSub)    rptDoseSub.textContent    = latest.timestamp ? `At ${new Date(latest.timestamp).toLocaleTimeString()}` : "";
+      if (rptDoseBadge) {
+        rptDoseBadge.textContent = s;
+        rptDoseBadge.className   = s === "taken" ? "report-badge badge-green" : s === "missed" ? "report-badge badge-red" : "report-badge badge-yellow";
+      }
+    }
   }
 
   function setEditorMessage(text, color) {
@@ -1300,191 +1527,33 @@
     editorMessageEl.style.color = color || "var(--muted)";
   }
 
-  function pad2(value) {
-    return String(value).padStart(2, "0");
+  function collectReminderFromForm() {
+    const hourEl = document.getElementById("reminderHour");
+    const minEl  = document.getElementById("reminderMinute");
+    const secEl  = document.getElementById("reminderSecond");
+    return {
+      hour:   clamp(hourEl ? hourEl.value : 8,  0, 23),
+      minute: clamp(minEl  ? minEl.value  : 30, 0, 59),
+      second: clamp(secEl  ? secEl.value  : 10, 0, 59)
+    };
   }
 
-  function to12Hour(hhmm) {
-    const [hourText, minuteText] = String(hhmm || "").split(":");
-    const hour24 = Number(hourText);
-    const minute = Number(minuteText);
-    if (Number.isNaN(hour24) || Number.isNaN(minute)) {
-      return null;
-    }
-    const ampm = hour24 >= 12 ? "PM" : "AM";
-    const hour12 = hour24 % 12 || 12;
-    if (minute === 0) {
-      return `${hour12}${ampm}`;
-    }
-    return `${hour12}:${pad2(minute)}${ampm}`;
-  }
-
-  function to24Hour(timeText) {
-    const text = String(timeText || "").trim().toUpperCase();
-    const match = text.match(/^(\d{1,2})(?::(\d{2}))?\s*([AP]M)$/);
-    if (!match) {
-      return null;
-    }
-    let hour = Number(match[1]);
-    const minute = Number(match[2] || "0");
-    const ampm = match[3];
-    if (Number.isNaN(hour) || Number.isNaN(minute) || hour < 1 || hour > 12 || minute > 59) {
-      return null;
-    }
-    if (ampm === "AM") {
-      hour = hour % 12;
-    } else {
-      hour = hour % 12 + 12;
-    }
-    return `${pad2(hour)}:${pad2(minute)}`;
-  }
-
-  function splitLabelToDayTime(label) {
-    const text = String(label || "").trim();
-    const labelMatch = text.match(/^(MON|TUE|WED|THU|FRI|SAT|SUN)\s+(.+)$/i);
-    if (!labelMatch) {
-      return { day: "MON", time: "08:00" };
-    }
-    const day = labelMatch[1].toUpperCase();
-    const time24 = to24Hour(labelMatch[2]);
-    return { day, time: time24 || "08:00" };
-  }
-
-  function createReminderRow(slot) {
-    const state = normalizeState(slot && slot.state);
-    const parsed = splitLabelToDayTime(slot && slot.label);
-    const row = document.createElement("div");
-    row.className = "reminder-row";
-
-    const daySelect = document.createElement("select");
-    daySelect.className = "editor-input day-select";
-    dayOptions.forEach((day) => {
-      const opt = document.createElement("option");
-      opt.value = day;
-      opt.textContent = day;
-      if (day === parsed.day) {
-        opt.selected = true;
-      }
-      daySelect.appendChild(opt);
-    });
-
-    const timeInput = document.createElement("input");
-    timeInput.className = "editor-input time-input";
-    timeInput.type = "time";
-    timeInput.step = "60";
-    timeInput.value = parsed.time;
-
-    const stateSelect = document.createElement("select");
-    stateSelect.className = "editor-input state-select";
-    ["", "taken", "active", "missed"].forEach((next) => {
-      const opt = document.createElement("option");
-      opt.value = next;
-      opt.textContent = next || "none";
-      if (next === state) {
-        opt.selected = true;
-      }
-      stateSelect.appendChild(opt);
-    });
-
-    const removeBtn = document.createElement("button");
-    removeBtn.type = "button";
-    removeBtn.className = "row-remove";
-    removeBtn.textContent = "Remove";
-    removeBtn.addEventListener("click", () => {
-      row.remove();
-    });
-
-    row.appendChild(daySelect);
-    row.appendChild(timeInput);
-    row.appendChild(stateSelect);
-    row.appendChild(removeBtn);
-    return row;
-  }
-
-  function setRowsFromSlots(slots) {
-    reminderRowsEl.innerHTML = "";
-    sanitizeSlots(slots).forEach((slot) => {
-      reminderRowsEl.appendChild(createReminderRow(slot));
-    });
-  }
-
-  function collectRowsToSlots() {
-    const rows = Array.from(reminderRowsEl.querySelectorAll(".reminder-row"));
-    if (!rows.length) {
-      throw new Error("Add at least one reminder row");
-    }
-    return rows.map((row) => {
-      const day = row.querySelector(".day-select").value || "MON";
-      const time24 = row.querySelector(".time-input").value || "08:00";
-      const state = normalizeState(row.querySelector(".state-select").value || "");
-      const time12 = to12Hour(time24);
-      if (!time12) {
-        throw new Error("Invalid time in one of the rows");
-      }
-      return {
-        label: `${day} ${time12}`,
-        state
-      };
-    });
-  }
-
-  function addReminderRow() {
-    reminderRowsEl.appendChild(createReminderRow({ label: "MON 8AM", state: "" }));
-  }
-
-  function getWriteUrl(path) {
-    return urlWithAuth(path);
-  }
-
-  async function loadRemindersFromFirebase() {
+  // ── ONLY FIREBASE WRITE: save reminder schedule ────────────────────────
+  async function saveReminderToFirebase() {
     try {
-      setEditorMessage("Loading reminder slots...", "var(--yellow)");
-      const slots = await fetchJson(dbPath.slots);
-      const safeSlots = sanitizeSlots(Array.isArray(slots) ? slots : defaultSlots);
-      latestSlots = safeSlots;
-      renderSlots(safeSlots);
-      setRowsFromSlots(safeSlots);
-      setEditorMessage("Reminder slots loaded from Firebase", "var(--green)");
-    } catch (error) {
-      console.error(error);
-      setEditorMessage("Load failed. Check database rules or token.", "var(--red)");
-    }
-  }
+      const reminder = collectReminderFromForm();
+      setEditorMessage("Saving reminder…", "var(--yellow)");
 
-  async function saveRemindersToFirebase() {
-    try {
-      const safeSlots = sanitizeSlots(collectRowsToSlots());
-      setEditorMessage("Saving reminder slots...", "var(--yellow)");
-
-      const saveResponse = await fetch(getWriteUrl(dbPath.slots), {
+      const res = await fetch(urlWithAuth(dbPath.reminder), {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(safeSlots)
+        body: JSON.stringify(reminder)
       });
-      if (!saveResponse.ok) {
-        throw new Error(`Save failed: HTTP ${saveResponse.status}`);
-      }
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
-      await fetch(getWriteUrl(dbPath.meta), {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          lastUpdated: new Date().toISOString()
-        })
-      });
-
-      // Confirm the value was actually persisted in Firebase.
-      const verifySlots = await fetchJson(dbPath.slots);
-      const verified = JSON.stringify(sanitizeSlots(verifySlots)) === JSON.stringify(safeSlots);
-      if (!verified) {
-        throw new Error("Write verification failed. Data did not persist to Firebase.");
-      }
-
-      latestSlots = safeSlots;
-      renderSlots(safeSlots);
-      setRowsFromSlots(safeSlots);
-      setEditorMessage("Reminder slots saved and verified in Firebase", "var(--green)");
-      setStatus("Firebase: Live sync active", "var(--green)");
+      latestReminder = reminder;
+      renderReminder(reminder);
+      setEditorMessage(`Saved → ${pad2(reminder.hour)}:${pad2(reminder.minute)}:${pad2(reminder.second)}`, "var(--green)");
     } catch (error) {
       console.error(error);
       setEditorMessage(`Save failed: ${error.message}`, "var(--red)");
@@ -1494,9 +1563,23 @@
   function applyMeta(meta) {
     if (meta && meta.deviceTime) {
       const dt = new Date(meta.deviceTime);
-      if (!Number.isNaN(dt.getTime())) {
-        deviceTime = dt;
-      }
+      if (!Number.isNaN(dt.getTime())) deviceTime = dt;
+    }
+  }
+
+  // ── READ-ONLY: fetch and display all reports on demand ──────────────────
+  async function refreshReports() {
+    try {
+      const [reminderData, metaData, logsData] = await Promise.all([
+        fetchJson(dbPath.reminder),
+        fetchJson(dbPath.meta),
+        fetchJson(dbPath.logs).catch(() => null)
+      ]);
+      handleReminderData(reminderData);
+      handleMetaData(metaData);
+      if (logsData) handleLogsData(logsData);
+    } catch (e) {
+      console.error("refreshReports:", e);
     }
   }
 
@@ -1525,61 +1608,28 @@
 
   async function startFirebaseRealtime() {
     try {
-      let [initialSlots, initialMeta] = await Promise.all([
-        fetchJson(dbPath.slots),
-        fetchJson(dbPath.meta)
+      // ── READ ONLY: fetch initial values ────────────────────────────────
+      const [initialReminder, initialMeta, initialLogs] = await Promise.all([
+        fetchJson(dbPath.reminder),
+        fetchJson(dbPath.meta),
+        fetchJson(dbPath.logs).catch(() => null)
       ]);
 
-      // Seed defaults so first-time projects immediately become live.
-      if (!Array.isArray(initialSlots) || !initialSlots.length) {
-        await fetch(getWriteUrl(dbPath.slots), {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(defaultSlots)
-        });
-        initialSlots = defaultSlots;
-      }
+      handleReminderData(sanitizeReminder(initialReminder) ? initialReminder : defaultReminder);
+      handleMetaData(initialMeta);
+      if (initialLogs) handleLogsData(initialLogs);
 
-      if (!initialMeta || !initialMeta.deviceTime) {
-        const nowIso = new Date().toISOString();
-        await fetch(getWriteUrl(dbPath.meta), {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            deviceTime: nowIso,
-            lastUpdated: nowIso
-          })
-        });
-        initialMeta = { ...(initialMeta || {}), deviceTime: nowIso };
-      }
+      // ── READ ONLY: open live streams ────────────────────────────────────
+      startStream(dbPath.reminder, handleReminderData, "Firebase: Reminder stream error");
+      startStream(dbPath.meta,     handleMetaData,     "Firebase: Meta stream error");
+      startStream(dbPath.logs,     handleLogsData,     "Firebase: Logs stream error");
 
-      handleSlotsData(initialSlots);
-      applyMeta(initialMeta);
-
-      startStream(dbPath.slots, handleSlotsData, "Firebase: Slots stream error");
-      startStream(dbPath.meta, applyMeta, "Firebase: Meta stream error");
-      setRowsFromSlots(initialSlots);
-      setEditorMessage("Connected. You can edit and save reminders now.", "var(--green)");
-
-      // Write helper (requires your Database Secret as the auth token).
-      // Usage from browser console:
-      //   window.mediGuardianPushUpdate([{label:'MON 8AM', state:'active'}], 'YOUR_DB_SECRET')
-      // Get your secret: Firebase Console → Project Settings → Service Accounts → Database secrets
-      window.mediGuardianPushUpdate = (slotsData, dbSecret) => {
-        if (!dbSecret) {
-          console.warn("mediGuardianPushUpdate: pass your Database Secret as the 2nd argument.");
-          return Promise.reject("missing auth token");
-        }
-        return fetch(`${urlFor(dbPath.slots)}?auth=${encodeURIComponent(dbSecret)}`, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(slotsData)
-        });
-      };
+      setEditorMessage("Connected. Edit the time above and press Save.", "var(--green)");
+      setStatus("Firebase: Live — receiving data", "var(--green)");
     } catch (error) {
       console.error(error);
-      renderSlots(defaultSlots);
-      setStatus("Firebase: Connection failed (local demo)", "var(--red)");
+      renderReminder(defaultReminder);
+      setStatus("Firebase: Connection failed (local defaults)", "var(--red)");
     }
   }
 
@@ -1592,16 +1642,9 @@
     runLocalFallback();
   }
 
-  if (loadReminderBtn && saveReminderBtn) {
-    loadReminderBtn.addEventListener("click", loadRemindersFromFirebase);
-    saveReminderBtn.addEventListener("click", saveRemindersToFirebase);
-  }
+  if (saveReminderBtn) saveReminderBtn.addEventListener("click", saveReminderToFirebase);
 
-  if (addReminderRowBtn) {
-    addReminderRowBtn.addEventListener("click", addReminderRow);
-  }
-
-  setRowsFromSlots(latestSlots);
+  renderReminder(latestReminder);
 </script>
 
 </body>
